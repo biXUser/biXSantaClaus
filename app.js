@@ -3,6 +3,11 @@ let childrenData = [];
 const NORTH_POLE = { lat: 90, lon: 0, name: "Nordpol" };
 const TIME_LIMIT_HOURS = 7;
 
+// Konstanten für Kohle
+const COAL_WEIGHT_KG = 0.2; // 200g
+const COAL_VOLUME_M3 = 0.001; // 0.001 m³
+const COAL_GIFT_NAME = "Kohle";
+
 // CSV-Datei laden und parsen
 document.getElementById('csvFile').addEventListener('change', function(event) {
     const file = event.target.files[0];
@@ -32,7 +37,7 @@ function parseCSV(content) {
         const isExtendedFormat = headers.includes('child_id') || headers.includes('wishlist_item');
 
         // Find column indices based on format
-        let nameIdx, locationIdx, latIdx, lonIdx, giftIdx, weightIdx, volumeIdx;
+        let nameIdx, locationIdx, latIdx, lonIdx, giftIdx, weightIdx, volumeIdx, niceIdx;
 
         if (isExtendedFormat) {
             // Extended format (santa_children_dataset_50k.csv)
@@ -43,6 +48,7 @@ function parseCSV(content) {
             giftIdx = headers.indexOf('wishlist_item');
             weightIdx = headers.indexOf('gift_weight_kg');
             volumeIdx = headers.indexOf('gift_volume_l'); // Note: in liters, will convert to m³
+            niceIdx = headers.indexOf('nice');
         } else {
             // Simple format (beispiel_kinder.csv)
             nameIdx = 0;
@@ -52,11 +58,15 @@ function parseCSV(content) {
             giftIdx = 4;
             weightIdx = 5;
             volumeIdx = 6;
+            niceIdx = 7; // New column for 'brav' indicator
         }
 
         // Limit processing for performance (max 1000 children for UI responsiveness)
         const maxChildren = Math.min(lines.length - 1, 1000);
         let processedCount = 0;
+
+        let naughtyCount = 0;
+        let niceCount = 0;
 
         for (let i = 1; i < lines.length && processedCount < maxChildren; i++) {
             const values = lines[i].split(',').map(v => v.trim());
@@ -64,12 +74,35 @@ function parseCSV(content) {
             if (values.length > Math.max(nameIdx, locationIdx, latIdx, lonIdx, giftIdx, weightIdx, volumeIdx)) {
                 const lat = parseFloat(values[latIdx]);
                 const lon = parseFloat(values[lonIdx]);
-                const weight = parseFloat(values[weightIdx]);
+                let weight = parseFloat(values[weightIdx]);
                 let volume = parseFloat(values[volumeIdx]);
 
                 // Convert liters to m³ if extended format
                 if (isExtendedFormat) {
                     volume = volume / 1000; // 1m³ = 1000L
+                }
+
+                // Check if child has been nice or naughty
+                let isNice = true;
+                let gift = values[giftIdx];
+
+                if (niceIdx >= 0 && values.length > niceIdx) {
+                    const niceValue = values[niceIdx].trim();
+                    // Support both formats: 0/1 and ja/nein or true/false
+                    isNice = niceValue === '1' ||
+                             niceValue.toLowerCase() === 'ja' ||
+                             niceValue.toLowerCase() === 'true' ||
+                             niceValue.toLowerCase() === 'yes';
+                }
+
+                // Replace gift with coal for naughty children
+                if (!isNice) {
+                    gift = COAL_GIFT_NAME;
+                    weight = COAL_WEIGHT_KG;
+                    volume = COAL_VOLUME_M3;
+                    naughtyCount++;
+                } else {
+                    niceCount++;
                 }
 
                 // Validate data
@@ -79,9 +112,10 @@ function parseCSV(content) {
                         location: values[locationIdx],
                         lat: lat,
                         lon: lon,
-                        gift: values[giftIdx],
+                        gift: gift,
                         weight: weight,
-                        volume: volume
+                        volume: volume,
+                        isNice: isNice
                     });
                     processedCount++;
                 }
@@ -98,10 +132,12 @@ function parseCSV(content) {
         if (totalLines > maxChildren) {
             message += ` (von ${totalLines.toLocaleString()} in der Datei - limitiert für bessere Performance)`;
         }
+        message += ` | ${niceCount} brav 😇, ${naughtyCount} unartig 😈 (bekommen Kohle)`;
 
         showSuccess(message);
         console.log('Geladene Daten:', childrenData);
         console.log('Format erkannt:', isExtendedFormat ? 'Erweitert' : 'Standard');
+        console.log(`Brave Kinder: ${niceCount}, Unartige Kinder: ${naughtyCount}`);
     } catch (error) {
         showError('Fehler beim Parsen der CSV-Datei: ' + error.message);
     }
@@ -388,11 +424,19 @@ function displayResults(result) {
 
             const childItem = document.createElement('div');
             childItem.className = 'route-item';
+
+            // Different styling and icon for coal deliveries
+            const isCoal = child.gift === COAL_GIFT_NAME;
+            const icon = isCoal ? '🪨' : '🎁';
+            const giftStyle = isCoal ? 'color: #888; font-style: italic;' : '';
+            const itemStyle = isCoal ? 'background-color: #f5f5f5;' : '';
+
+            childItem.style.cssText = itemStyle;
             childItem.innerHTML = `
                 <div class="route-number">${++globalStep}</div>
                 <div class="route-details">
-                    <div class="route-location">🎁 ${child.name} (${child.location})</div>
-                    <div class="route-gift">${child.gift} - ${child.weight}kg, ${child.volume}m³</div>
+                    <div class="route-location">${icon} ${child.name} (${child.location}) ${isCoal ? '😈' : '😇'}</div>
+                    <div class="route-gift" style="${giftStyle}">${child.gift} - ${child.weight}kg, ${Math.round(child.volume * 1000) / 1000}m³</div>
                 </div>
                 <div class="route-distance">${Math.round(distance)} km</div>
             `;

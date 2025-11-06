@@ -42,9 +42,10 @@ npx http-server
 Die CSV-Datei muss folgende Spalten enthalten (in genau dieser Reihenfolge):
 
 ```csv
-Name,Ort,Breitengrad,Längengrad,Geschenk,Gewicht,Volumen
-Emma Müller,Berlin,52.520008,13.404954,Puppe,0.8,0.05
-Lukas Schmidt,Hamburg,53.551086,9.993682,Lego Set,2.5,0.15
+Name,Ort,Breitengrad,Längengrad,Geschenk,Gewicht,Volumen,Brav
+Emma Müller,Berlin,52.520008,13.404954,Puppe,0.8,0.05,1
+Lukas Schmidt,Hamburg,53.551086,9.993682,Lego Set,2.5,0.15,1
+Max Fischer,Köln,50.937531,6.960279,Skateboard,3.5,0.25,0
 ```
 
 ### Spalten-Beschreibung
@@ -56,6 +57,14 @@ Lukas Schmidt,Hamburg,53.551086,9.993682,Lego Set,2.5,0.15
 - **Geschenk**: Beschreibung des Wunschgeschenks
 - **Gewicht**: Gewicht des Geschenks in Kilogramm (kg)
 - **Volumen**: Volumen des Geschenks in Kubikmeter (m³)
+- **Brav**: Indikator ob Kind brav war (1 = brav, 0 = unartig)
+
+### Kohle für unartige Kinder 🪨
+
+Kinder, die nicht brav waren (Brav = 0), erhalten anstatt ihres Wunschgeschenks ein Stück Kohle:
+- **Gewicht**: 200g (0.2 kg)
+- **Volumen**: 0.001 m³
+- In der Routenanzeige werden diese Lieferungen mit einem Kohle-Icon (🪨) und grauer Hinterlegung gekennzeichnet
 
 ## 🎯 Verwendung
 
@@ -136,6 +145,8 @@ Ergebnis:
 - ✅ Zeitlimit-Prüfung (7 Stunden)
 - ✅ Detaillierte Statistiken
 - ✅ Schritt-für-Schritt Routenanzeige
+- ✅ Kohle-Lieferungen für unartige Kinder 🪨
+- ✅ Automatische Formatdetektion (Standard- und Erweitert-Format)
 - ✅ Responsive Design
 - ✅ Fehlermeldungen und Validierung
 
