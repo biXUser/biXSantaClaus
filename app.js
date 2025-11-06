@@ -1,5 +1,6 @@
 // Globale Variablen
 let childrenData = [];
+let giftMetadata = {};
 const NORTH_POLE = { lat: 90, lon: 0, name: "Nordpol" };
 const TIME_LIMIT_HOURS = 7;
 
@@ -8,138 +9,278 @@ const COAL_WEIGHT_KG = 0.2; // 200g
 const COAL_VOLUME_M3 = 0.001; // 0.001 m³
 const COAL_GIFT_NAME = "Kohle";
 
-// CSV-Datei laden und parsen
-document.getElementById('csvFile').addEventListener('change', function(event) {
+// Stadt-Koordinaten Lookup-Tabelle (für häufig verwendete europäische Städte)
+const CITY_COORDINATES = {
+    // Deutschland
+    "berlin": { lat: 52.520008, lon: 13.404954 },
+    "hamburg": { lat: 53.551086, lon: 9.993682 },
+    "münchen": { lat: 48.137154, lon: 11.576124 },
+    "munich": { lat: 48.137154, lon: 11.576124 },
+    "köln": { lat: 50.937531, lon: 6.960279 },
+    "cologne": { lat: 50.937531, lon: 6.960279 },
+    "frankfurt": { lat: 50.110924, lon: 8.682127 },
+    "stuttgart": { lat: 48.775846, lon: 9.182932 },
+    "düsseldorf": { lat: 51.227741, lon: 6.773456 },
+    "dusseldorf": { lat: 51.227741, lon: 6.773456 },
+    "dortmund": { lat: 51.513400, lon: 7.465298 },
+    "essen": { lat: 51.455643, lon: 7.011555 },
+    "leipzig": { lat: 51.339695, lon: 12.373075 },
+    "dresden": { lat: 51.050409, lon: 13.737262 },
+    "bremen": { lat: 53.079296, lon: 8.801694 },
+    "hannover": { lat: 52.375892, lon: 9.732010 },
+    "hanover": { lat: 52.375892, lon: 9.732010 },
+    "nürnberg": { lat: 49.452030, lon: 11.076750 },
+    "nuremberg": { lat: 49.452030, lon: 11.076750 },
+
+    // Österreich
+    "wien": { lat: 48.208176, lon: 16.373819 },
+    "vienna": { lat: 48.208176, lon: 16.373819 },
+    "salzburg": { lat: 47.809490, lon: 13.055010 },
+    "innsbruck": { lat: 47.268889, lon: 11.393889 },
+    "graz": { lat: 47.070714, lon: 15.439504 },
+
+    // Schweiz
+    "zürich": { lat: 47.376887, lon: 8.541694 },
+    "zurich": { lat: 47.376887, lon: 8.541694 },
+    "genf": { lat: 46.204391, lon: 6.143158 },
+    "geneva": { lat: 46.204391, lon: 6.143158 },
+    "basel": { lat: 47.559601, lon: 7.588576 },
+    "bern": { lat: 46.947456, lon: 7.451123 },
+
+    // Weitere europäische Städte
+    "prag": { lat: 50.075539, lon: 14.437800 },
+    "prague": { lat: 50.075539, lon: 14.437800 },
+    "amsterdam": { lat: 52.367573, lon: 4.904139 },
+    "paris": { lat: 48.856614, lon: 2.352222 },
+    "london": { lat: 51.507351, lon: -0.127758 },
+    "rom": { lat: 41.902783, lon: 12.496366 },
+    "rome": { lat: 41.902783, lon: 12.496366 },
+    "madrid": { lat: 40.416775, lon: -3.703790 },
+    "warschau": { lat: 52.229676, lon: 21.012229 },
+    "warsaw": { lat: 52.229676, lon: 21.012229 },
+    "kopenhagen": { lat: 55.676098, lon: 12.568337 },
+    "copenhagen": { lat: 55.676098, lon: 12.568337 },
+    "stockholm": { lat: 59.329323, lon: 18.068581 },
+    "oslo": { lat: 59.913869, lon: 10.752245 },
+    "helsinki": { lat: 60.169856, lon: 24.938379 },
+    "dublin": { lat: 53.349805, lon: -6.260310 },
+    "brüssel": { lat: 50.850340, lon: 4.351721 },
+    "brussels": { lat: 50.850340, lon: 4.351721 },
+    "lissabon": { lat: 38.722252, lon: -9.139337 },
+    "lisbon": { lat: 38.722252, lon: -9.139337 },
+    "athen": { lat: 37.983810, lon: 23.727539 },
+    "athens": { lat: 37.983810, lon: 23.727539 },
+    "budapest": { lat: 47.497912, lon: 19.040235 },
+    "bukarest": { lat: 44.426767, lon: 26.102538 },
+    "bucharest": { lat: 44.426767, lon: 26.102538 },
+    "bratislava": { lat: 48.148598, lon: 17.107748 },
+    "ljubljana": { lat: 46.056946, lon: 14.505751 },
+    "zagreb": { lat: 45.815011, lon: 15.981919 },
+    "belgrad": { lat: 44.786568, lon: 20.448922 },
+    "belgrade": { lat: 44.786568, lon: 20.448922 },
+    "sofia": { lat: 42.697708, lon: 23.321868 },
+    "tallinn": { lat: 59.436961, lon: 24.753575 },
+    "riga": { lat: 56.949649, lon: 24.105186 },
+    "vilnius": { lat: 54.687157, lon: 25.279652 }
+};
+
+// Metadaten-CSV laden
+let metadataLoaded = false;
+document.getElementById('metadataFile').addEventListener('change', function(event) {
     const file = event.target.files[0];
     if (file) {
         const reader = new FileReader();
         reader.onload = function(e) {
             const content = e.target.result;
-            parseCSV(content);
+            parseMetadataCSV(content);
         };
         reader.readAsText(file);
     }
 });
 
-// CSV parsen
-function parseCSV(content) {
+// Kinder-CSV laden
+let childrenLoaded = false;
+document.getElementById('childrenFile').addEventListener('change', function(event) {
+    const file = event.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const content = e.target.result;
+            parseChildrenCSV(content);
+        };
+        reader.readAsText(file);
+    }
+});
+
+// Metadaten-CSV parsen
+function parseMetadataCSV(content) {
     try {
         const lines = content.trim().split('\n');
         if (lines.length < 2) {
-            showError('CSV-Datei ist leer oder hat keine Daten.');
+            showError('Metadaten-CSV ist leer oder hat keine Daten.');
+            return;
+        }
+
+        const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+        giftMetadata = {};
+
+        // Find column indices
+        const giftIdx = headers.indexOf('geschenk');
+        const weightIdx = headers.indexOf('gewicht');
+        const volumeIdx = headers.indexOf('volumen');
+
+        if (giftIdx < 0 || weightIdx < 0 || volumeIdx < 0) {
+            showError('Metadaten-CSV muss Spalten enthalten: Geschenk, Gewicht, Volumen');
+            return;
+        }
+
+        let count = 0;
+        for (let i = 1; i < lines.length; i++) {
+            const values = lines[i].split(',').map(v => v.trim());
+
+            if (values.length > Math.max(giftIdx, weightIdx, volumeIdx)) {
+                const giftName = values[giftIdx];
+                const weight = parseFloat(values[weightIdx]);
+                const volume = parseFloat(values[volumeIdx]);
+
+                if (giftName && !isNaN(weight) && !isNaN(volume)) {
+                    giftMetadata[giftName.toLowerCase()] = {
+                        weight: weight,
+                        volume: volume
+                    };
+                    count++;
+                }
+            }
+        }
+
+        // Add coal metadata
+        giftMetadata[COAL_GIFT_NAME.toLowerCase()] = {
+            weight: COAL_WEIGHT_KG,
+            volume: COAL_VOLUME_M3
+        };
+
+        metadataLoaded = true;
+        showSuccess(`✅ Geschenk-Metadaten geladen: ${count} Geschenke`);
+        console.log('Geschenk-Metadaten:', giftMetadata);
+
+        // Try to process children if already loaded
+        if (childrenLoaded && metadataLoaded) {
+            showSuccess('Beide Dateien erfolgreich geladen! Sie können jetzt die Route berechnen.');
+        }
+    } catch (error) {
+        showError('Fehler beim Parsen der Metadaten-CSV: ' + error.message);
+    }
+}
+
+// Kinder-CSV parsen
+function parseChildrenCSV(content) {
+    try {
+        const lines = content.trim().split('\n');
+        if (lines.length < 2) {
+            showError('Kinder-CSV ist leer oder hat keine Daten.');
             return;
         }
 
         const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
         childrenData = [];
 
-        // Auto-detect CSV format based on headers
-        const isExtendedFormat = headers.includes('child_id') || headers.includes('wishlist_item');
+        // Find column indices
+        const nameIdx = headers.indexOf('kind');
+        const addressIdx = headers.indexOf('adresse');
+        const wishIdx = headers.indexOf('wunsch');
+        const niceIdx = headers.indexOf('war artig');
 
-        // Find column indices based on format
-        let nameIdx, locationIdx, latIdx, lonIdx, giftIdx, weightIdx, volumeIdx, niceIdx;
-
-        if (isExtendedFormat) {
-            // Extended format (santa_children_dataset_50k.csv)
-            nameIdx = headers.indexOf('name');
-            locationIdx = headers.indexOf('city');
-            latIdx = headers.indexOf('latitude');
-            lonIdx = headers.indexOf('longitude');
-            giftIdx = headers.indexOf('wishlist_item');
-            weightIdx = headers.indexOf('gift_weight_kg');
-            volumeIdx = headers.indexOf('gift_volume_l'); // Note: in liters, will convert to m³
-            niceIdx = headers.indexOf('nice');
-        } else {
-            // Simple format (beispiel_kinder.csv)
-            nameIdx = 0;
-            locationIdx = 1;
-            latIdx = 2;
-            lonIdx = 3;
-            giftIdx = 4;
-            weightIdx = 5;
-            volumeIdx = 6;
-            niceIdx = 7; // New column for 'brav' indicator
+        if (nameIdx < 0 || addressIdx < 0 || wishIdx < 0 || niceIdx < 0) {
+            showError('Kinder-CSV muss Spalten enthalten: Kind, Adresse, Wunsch, War artig');
+            return;
         }
-
-        // Limit processing for performance (max 1000 children for UI responsiveness)
-        const maxChildren = Math.min(lines.length - 1, 1000);
-        let processedCount = 0;
 
         let naughtyCount = 0;
         let niceCount = 0;
+        let unknownCities = new Set();
+        let missingGifts = new Set();
 
-        for (let i = 1; i < lines.length && processedCount < maxChildren; i++) {
+        for (let i = 1; i < lines.length; i++) {
             const values = lines[i].split(',').map(v => v.trim());
 
-            if (values.length > Math.max(nameIdx, locationIdx, latIdx, lonIdx, giftIdx, weightIdx, volumeIdx)) {
-                const lat = parseFloat(values[latIdx]);
-                const lon = parseFloat(values[lonIdx]);
-                let weight = parseFloat(values[weightIdx]);
-                let volume = parseFloat(values[volumeIdx]);
+            if (values.length > Math.max(nameIdx, addressIdx, wishIdx, niceIdx)) {
+                const childName = values[nameIdx];
+                const city = values[addressIdx];
+                let wishGift = values[wishIdx];
+                const niceValue = values[niceIdx];
 
-                // Convert liters to m³ if extended format
-                if (isExtendedFormat) {
-                    volume = volume / 1000; // 1m³ = 1000L
+                // Check if child is nice
+                const isNice = niceValue === '1';
+
+                // Get city coordinates
+                const cityKey = city.toLowerCase();
+                const coords = CITY_COORDINATES[cityKey];
+
+                if (!coords) {
+                    unknownCities.add(city);
+                    continue; // Skip children in unknown cities
                 }
 
-                // Check if child has been nice or naughty
-                let isNice = true;
-                let gift = values[giftIdx];
-
-                if (niceIdx >= 0 && values.length > niceIdx) {
-                    const niceValue = values[niceIdx].trim();
-                    // Support both formats: 0/1 and ja/nein or true/false
-                    isNice = niceValue === '1' ||
-                             niceValue.toLowerCase() === 'ja' ||
-                             niceValue.toLowerCase() === 'true' ||
-                             niceValue.toLowerCase() === 'yes';
-                }
-
-                // Replace gift with coal for naughty children
+                // Determine actual gift (coal for naughty children)
+                let actualGift = wishGift;
                 if (!isNice) {
-                    gift = COAL_GIFT_NAME;
-                    weight = COAL_WEIGHT_KG;
-                    volume = COAL_VOLUME_M3;
+                    actualGift = COAL_GIFT_NAME;
                     naughtyCount++;
                 } else {
                     niceCount++;
                 }
 
-                // Validate data
-                if (!isNaN(lat) && !isNaN(lon) && !isNaN(weight) && !isNaN(volume)) {
-                    childrenData.push({
-                        name: values[nameIdx],
-                        location: values[locationIdx],
-                        lat: lat,
-                        lon: lon,
-                        gift: gift,
-                        weight: weight,
-                        volume: volume,
-                        isNice: isNice
-                    });
-                    processedCount++;
+                // Get gift metadata
+                const giftKey = actualGift.toLowerCase();
+                const metadata = giftMetadata[giftKey];
+
+                if (!metadata) {
+                    missingGifts.add(actualGift);
+                    continue; // Skip if gift metadata not found
                 }
+
+                childrenData.push({
+                    name: childName,
+                    location: city,
+                    lat: coords.lat,
+                    lon: coords.lon,
+                    gift: actualGift,
+                    weight: metadata.weight,
+                    volume: metadata.volume,
+                    isNice: isNice
+                });
             }
         }
 
         if (childrenData.length === 0) {
-            showError('Keine gültigen Daten in der CSV-Datei gefunden.');
+            showError('Keine gültigen Kinderdaten gefunden. Bitte prüfen Sie die CSV-Dateien.');
             return;
         }
 
-        const totalLines = lines.length - 1;
-        let message = `${childrenData.length} Kinder erfolgreich geladen!`;
-        if (totalLines > maxChildren) {
-            message += ` (von ${totalLines.toLocaleString()} in der Datei - limitiert für bessere Performance)`;
+        childrenLoaded = true;
+
+        let message = `✅ ${childrenData.length} Kinder erfolgreich geladen! | ${niceCount} artig 😇, ${naughtyCount} unartig 😈 (bekommen Kohle)`;
+
+        if (unknownCities.size > 0) {
+            message += `\n⚠️ ${unknownCities.size} unbekannte Städte übersprungen: ${Array.from(unknownCities).slice(0, 5).join(', ')}${unknownCities.size > 5 ? '...' : ''}`;
         }
-        message += ` | ${niceCount} brav 😇, ${naughtyCount} unartig 😈 (bekommen Kohle)`;
+
+        if (missingGifts.size > 0) {
+            message += `\n⚠️ ${missingGifts.size} Geschenke ohne Metadaten übersprungen: ${Array.from(missingGifts).slice(0, 5).join(', ')}${missingGifts.size > 5 ? '...' : ''}`;
+        }
 
         showSuccess(message);
-        console.log('Geladene Daten:', childrenData);
-        console.log('Format erkannt:', isExtendedFormat ? 'Erweitert' : 'Standard');
-        console.log(`Brave Kinder: ${niceCount}, Unartige Kinder: ${naughtyCount}`);
+        console.log('Geladene Kinder:', childrenData);
+        console.log(`Artige Kinder: ${niceCount}, Unartige Kinder: ${naughtyCount}`);
+
+        // Check if both files are loaded
+        if (childrenLoaded && metadataLoaded) {
+            showSuccess('Beide Dateien erfolgreich geladen! Sie können jetzt die Route berechnen.');
+        } else if (!metadataLoaded) {
+            showError('Bitte laden Sie auch die Geschenk-Metadaten-CSV-Datei.');
+        }
     } catch (error) {
-        showError('Fehler beim Parsen der CSV-Datei: ' + error.message);
+        showError('Fehler beim Parsen der Kinder-CSV: ' + error.message);
     }
 }
 
@@ -166,8 +307,13 @@ function toRadians(degrees) {
 // Route berechnen
 function calculateRoute() {
     // Validierung
-    if (childrenData.length === 0) {
-        showError('Bitte laden Sie zuerst eine CSV-Datei mit Kinderdaten.');
+    if (!metadataLoaded) {
+        showError('Bitte laden Sie zuerst die Geschenk-Metadaten-CSV-Datei.');
+        return;
+    }
+
+    if (!childrenLoaded || childrenData.length === 0) {
+        showError('Bitte laden Sie zuerst die Kinder-CSV-Datei.');
         return;
     }
 

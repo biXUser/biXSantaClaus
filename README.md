@@ -34,34 +34,60 @@ npx http-server
 
 - `index.html` - Hauptseite der Anwendung
 - `app.js` - JavaScript-Logik für Routenoptimierung
-- `beispiel_kinder.csv` - Beispiel-CSV-Datei mit Testdaten
+- `kinder.csv` - Beispiel-CSV mit Kinderdaten
+- `geschenke_metadaten.csv` - Beispiel-CSV mit Geschenk-Metadaten
 - `README.md` - Diese Dokumentation
 
-## 📊 CSV-Format
+## 📊 CSV-Formate
 
-Die CSV-Datei muss folgende Spalten enthalten (in genau dieser Reihenfolge):
+Die Anwendung benötigt **zwei separate CSV-Dateien**:
+
+### 1. Kinder-CSV
+
+Enthält Informationen über die zu beschenkenden Kinder:
 
 ```csv
-Name,Ort,Breitengrad,Längengrad,Geschenk,Gewicht,Volumen,Brav
-Emma Müller,Berlin,52.520008,13.404954,Puppe,0.8,0.05,1
-Lukas Schmidt,Hamburg,53.551086,9.993682,Lego Set,2.5,0.15,1
-Max Fischer,Köln,50.937531,6.960279,Skateboard,3.5,0.25,0
+Kind,Adresse,Wunsch,War artig
+Emma Müller,Berlin,Puppe,1
+Lukas Schmidt,Hamburg,Lego Set,1
+Max Fischer,Köln,Skateboard,0
 ```
 
-### Spalten-Beschreibung
+**Spalten:**
+- **Kind**: Name des Kindes
+- **Adresse**: Stadt/Wohnort des Kindes (muss in der Stadt-Datenbank vorhanden sein)
+- **Wunsch**: Wunschgeschenk des Kindes (muss in der Metadaten-CSV vorhanden sein)
+- **War artig**: 1 = artig, 0 = unartig
 
-- **Name**: Name des Kindes
-- **Ort**: Stadt/Wohnort des Kindes
-- **Breitengrad**: Geografischer Breitengrad (Dezimalgrad)
-- **Längengrad**: Geografischer Längengrad (Dezimalgrad)
-- **Geschenk**: Beschreibung des Wunschgeschenks
-- **Gewicht**: Gewicht des Geschenks in Kilogramm (kg)
-- **Volumen**: Volumen des Geschenks in Kubikmeter (m³)
-- **Brav**: Indikator ob Kind brav war (1 = brav, 0 = unartig)
+### 2. Geschenk-Metadaten-CSV
+
+Enthält Gewicht und Volumen für jedes Geschenk:
+
+```csv
+Geschenk,Gewicht,Volumen
+Puppe,0.8,0.05
+Lego Set,2.5,0.15
+Skateboard,3.5,0.25
+```
+
+**Spalten:**
+- **Geschenk**: Name des Geschenks (muss mit Wunsch-Namen übereinstimmen)
+- **Gewicht**: Gewicht in Kilogramm (kg)
+- **Volumen**: Volumen in Kubikmeter (m³)
+
+### Unterstützte Städte
+
+Die Anwendung unterstützt über 40 europäische Städte, darunter:
+- **Deutschland**: Berlin, Hamburg, München, Köln, Frankfurt, Stuttgart, Düsseldorf, Dortmund, Essen, Leipzig, Dresden, Bremen, Hannover, Nürnberg
+- **Österreich**: Wien, Salzburg, Innsbruck, Graz
+- **Schweiz**: Zürich, Genf, Basel, Bern
+- **Weitere**: Prag, Amsterdam, Paris, London, Rom, Madrid, Warschau, Kopenhagen, Stockholm, Oslo, Helsinki, Dublin, Brüssel, Lissabon, Athen, Budapest, Bukarest, Bratislava, Ljubljana, Zagreb, Belgrad, Sofia, Tallinn, Riga, Vilnius
+
+Städtenamen werden automatisch in Groß-/Kleinschreibung toleriert.
 
 ### Kohle für unartige Kinder 🪨
 
-Kinder, die nicht brav waren (Brav = 0), erhalten anstatt ihres Wunschgeschenks ein Stück Kohle:
+Kinder, die nicht artig waren (War artig = 0), erhalten anstatt ihres Wunschgeschenks ein Stück Kohle:
 - **Gewicht**: 200g (0.2 kg)
 - **Volumen**: 0.001 m³
 - In der Routenanzeige werden diese Lieferungen mit einem Kohle-Icon (🪨) und grauer Hinterlegung gekennzeichnet
@@ -73,10 +99,10 @@ Kinder, die nicht brav waren (Brav = 0), erhalten anstatt ihres Wunschgeschenks 
    - Maximales Gewicht (kg) - Standard: 1000 kg
    - Maximales Volumen (m³) - Standard: 50 m³
 
-2. **CSV-Datei laden**
-   - Auf "Datei auswählen" klicken
-   - CSV-Datei mit Kinderdaten auswählen
-   - Die App zeigt eine Erfolgsmeldung mit der Anzahl der geladenen Kinder
+2. **CSV-Dateien laden**
+   - **Zuerst**: Geschenk-Metadaten-CSV hochladen
+   - **Dann**: Kinder-CSV hochladen
+   - Die App zeigt Erfolgsmeldungen und warnt bei unbekannten Städten oder fehlenden Geschenken
 
 3. **Route berechnen**
    - Auf "Route berechnen" klicken
@@ -128,6 +154,9 @@ Ergebnis:
 - Bei sehr vielen Kindern kann die Berechnung einige Sekunden dauern
 - Wenn das Zeitlimit überschritten wird, erscheint eine Warnung
 - Einzelne zu schwere oder zu große Geschenke können nicht ausgeliefert werden
+- **Wichtig**: Beide CSV-Dateien müssen geladen werden, bevor die Route berechnet werden kann
+- Städte, die nicht in der Datenbank sind, werden übersprungen (mit Warnung)
+- Geschenke ohne Metadaten werden übersprungen (mit Warnung)
 
 ## 🛠️ Technische Details
 
@@ -138,17 +167,18 @@ Ergebnis:
 
 ## 🎄 Features
 
-- ✅ CSV-Import für Kinderdaten
-- ✅ Geografische Distanzberechnung (Haversine)
-- ✅ Multi-Tour-Planung mit Kapazitätsbeschränkungen
-- ✅ Routenoptimierung (2-Opt Algorithmus)
-- ✅ Zeitlimit-Prüfung (7 Stunden)
-- ✅ Detaillierte Statistiken
-- ✅ Schritt-für-Schritt Routenanzeige
-- ✅ Kohle-Lieferungen für unartige Kinder 🪨
-- ✅ Automatische Formatdetektion (Standard- und Erweitert-Format)
-- ✅ Responsive Design
-- ✅ Fehlermeldungen und Validierung
+- ✅ **Zwei-Dateien-System**: Separate CSV-Dateien für Kinder und Geschenk-Metadaten
+- ✅ **Intelligente Stadt-Erkennung**: Über 40 europäische Städte werden automatisch erkannt
+- ✅ **Geschenk-Metadaten-Lookup**: Gewicht und Volumen werden automatisch nachgeschlagen
+- ✅ **Geografische Distanzberechnung**: Haversine-Formel für präzise Entfernungen
+- ✅ **Multi-Tour-Planung**: Automatische Aufteilung bei Kapazitätsüberschreitung
+- ✅ **Routenoptimierung**: 2-Opt Algorithmus für kürzere Routen
+- ✅ **Zeitlimit-Prüfung**: Validierung des 7-Stunden-Zeitfensters
+- ✅ **Kohle für unartige Kinder**: Automatischer Austausch gegen Kohle 🪨
+- ✅ **Detaillierte Statistiken**: Kinder, Strecke, Zeit, Gewicht, Volumen, Touren
+- ✅ **Warnungen**: Info bei unbekannten Städten oder fehlenden Geschenken
+- ✅ **Responsive Design**: Funktioniert auf Desktop und Tablet
+- ✅ **Offline-fähig**: Keine Internetverbindung erforderlich
 
 ## 📝 Lizenz
 

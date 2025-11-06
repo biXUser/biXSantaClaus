@@ -333,12 +333,18 @@
             <div class="section">
                 <h2>📁 Daten laden</h2>
                 <div class="file-upload">
-                    <label for="csvFile">CSV-Datei mit Kinderdaten:</label>
-                    <input type="file" id="csvFile" accept=".csv">
+                    <label for="childrenFile">1. Kinder-CSV-Datei:</label>
+                    <input type="file" id="childrenFile" accept=".csv">
+                </div>
+                <div class="file-upload">
+                    <label for="metadataFile">2. Geschenk-Metadaten-CSV-Datei:</label>
+                    <input type="file" id="metadataFile" accept=".csv">
                 </div>
                 <div class="info-box">
-                    <h3>📝 CSV-Format</h3>
-                    <p>Die CSV-Datei sollte folgende Spalten enthalten: Name, Ort, Breitengrad, Längengrad, Geschenk, Gewicht (kg), Volumen (m³), Brav (1=brav, 0=unartig). Unartige Kinder bekommen Kohle 🪨 statt ihres Wunschgeschenks!</p>
+                    <h3>📝 CSV-Formate</h3>
+                    <p><strong>Kinder-CSV:</strong> Kind, Adresse, Wunsch, War artig (1=artig, 0=unartig)</p>
+                    <p><strong>Metadaten-CSV:</strong> Geschenk, Gewicht, Volumen</p>
+                    <p>Unartige Kinder bekommen Kohle 🪨 statt ihres Wunschgeschenks!</p>
                 </div>
             </div>
 
